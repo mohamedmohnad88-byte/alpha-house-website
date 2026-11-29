@@ -119,9 +119,26 @@
         try {
           const url = await uploadImage(f);
           urls.push(url);
+          // Create wrapper with delete button
+          const wrap = document.createElement('div');
+          wrap.className = 'img-preview-wrap';
+          wrap.style.cssText = 'position:relative;display:inline-block;';
           const img = document.createElement('img');
           img.src = url;
-          previewEl.appendChild(img);
+          img.style.cssText = 'width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--border);';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = '×';
+          delBtn.style.cssText = 'position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--danger);color:#fff;border:none;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;';
+          delBtn.addEventListener('click', () => {
+            const idx = urls.indexOf(url);
+            if (idx > -1) urls.splice(idx, 1);
+            wrap.remove();
+            if (hiddenInput) hiddenInput.value = JSON.stringify(urls);
+          });
+          wrap.appendChild(img);
+          wrap.appendChild(delBtn);
+          previewEl.appendChild(wrap);
         } catch (e) {
           console.error(e);
           toast(document.getElementById('propertyStatus'), 'فشل رفع صورة: ' + e.message, false);
@@ -263,7 +280,31 @@
     form.images.value = JSON.stringify(imgs);
     const prev = document.getElementById('propertyImagesPreview');
     prev.innerHTML = '';
-    imgs.forEach((u) => { const img = document.createElement('img'); img.src = u; prev.appendChild(img); });
+    const urls = [...imgs];
+    imgs.forEach((u) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'img-preview-wrap';
+      wrap.style.cssText = 'position:relative;display:inline-block;';
+      const img = document.createElement('img');
+      img.src = u;
+      img.style.cssText = 'width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--border);';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '×';
+      delBtn.style.cssText = 'position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--danger);color:#fff;border:none;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;';
+      delBtn.addEventListener('click', () => {
+        const idx = urls.indexOf(u);
+        if (idx > -1) urls.splice(idx, 1);
+        wrap.remove();
+        const hiddenInput = document.querySelector('#propertyForm input[name="images"]');
+        if (hiddenInput) hiddenInput.value = JSON.stringify(urls);
+      });
+      wrap.appendChild(img);
+      wrap.appendChild(delBtn);
+      prev.appendChild(wrap);
+    });
+    const hiddenInput = document.querySelector('#propertyForm input[name="images"]');
+    if (hiddenInput) hiddenInput.value = JSON.stringify(imgs);
     document.getElementById('propertyFormTitle').textContent = 'تعديل عقار';
     document.getElementById('propertyFormCard').style.display = 'block';
     window.scrollTo({ top: document.getElementById('propertyFormCard').offsetTop - 80, behavior: 'smooth' });
