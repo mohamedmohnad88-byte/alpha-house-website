@@ -291,12 +291,21 @@
     e.preventDefault();
     const form = e.target;
     const statusEl = document.getElementById('propertyStatus');
-    // Wait for any pending image uploads
-    while (uploadingImages) { await new Promise(r => setTimeout(r, 300)); }
+    // Wait for any pending image uploads (max 30s)
+    const waitStart = Date.now();
+    while (uploadingImages && Date.now() - waitStart < 30000) { await new Promise(r => setTimeout(r, 300)); }
     const imagesInput = document.querySelector('#propertyForm input[name="images"]');
     let images = [];
     try { images = JSON.parse((imagesInput ? imagesInput.value : '') || '[]'); } catch (e) { images = []; }
     console.log('[admin] saving property with', images.length, 'images');
+    if (images.length === 0) {
+      const previewImgs = document.querySelectorAll('#propertyImagesPreview img');
+      if (previewImgs.length > 0) {
+        console.warn('[admin] preview has images but hidden input is empty; attempting recovery');
+        images = Array.from(previewImgs).map(img => img.src);
+        if (imagesInput) imagesInput.value = JSON.stringify(images);
+      }
+    }
     const payload = {
       name_ar: form.name_ar.value.trim(),
       name_en: form.name_en.value.trim(),
