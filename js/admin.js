@@ -754,6 +754,35 @@
     }
   });
 
+  // Password change
+  const passwordForm = document.getElementById('passwordForm');
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const statusEl = document.getElementById('passwordStatus');
+      const current = form.current.value;
+      const newPw = form.new.value;
+      const confirm = form.confirm.value;
+      const stored = localStorage.getItem('ah_admin_password') || 'admin123';
+      if (current !== stored) {
+        toast(statusEl, 'كلمة المرور الحالية غير صحيحة.', false);
+        return;
+      }
+      if (newPw.length < 4) {
+        toast(statusEl, 'كلمة المرور الجديدة قصيرة جداً (4 أحرف على الأقل).', false);
+        return;
+      }
+      if (newPw !== confirm) {
+        toast(statusEl, 'تأكيد كلمة المرور غير متطابق.', false);
+        return;
+      }
+      localStorage.setItem('ah_admin_password', newPw);
+      toast(statusEl, 'تم تغيير كلمة المرور بنجاح.', true);
+      form.reset();
+    });
+  }
+
   function loadTab(tab) {
     if (tab === 'properties') loadProperties();
     else if (tab === 'projects') loadProjects();

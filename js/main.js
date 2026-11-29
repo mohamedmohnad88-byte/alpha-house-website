@@ -79,6 +79,28 @@
     counters.forEach((c) => co.observe(c));
   }
 
+  // ============ BACK TO TOP ============
+  (function () {
+    const btn = document.createElement('button');
+    btn.id = 'backToTop';
+    btn.innerHTML = '↑';
+    btn.setAttribute('aria-label', 'Back to top');
+    btn.style.cssText = 'position:fixed;bottom:24px;left:24px;width:48px;height:48px;border-radius:50%;background:var(--gold-metallic);color:#0a0a0c;border:none;font-size:1.4rem;font-weight:700;cursor:pointer;opacity:0;transform:translateY(20px);transition:opacity 0.3s,transform 0.3s;z-index:90;box-shadow:0 8px 24px rgba(201,162,75,0.4);';
+    document.body.appendChild(btn);
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 400) {
+        btn.style.opacity = '1';
+        btn.style.transform = 'translateY(0)';
+      } else {
+        btn.style.opacity = '0';
+        btn.style.transform = 'translateY(20px)';
+      }
+    }, { passive: true });
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  })();
+
   // ============ FORMS -> WhatsApp ============
   function buildWaMessage(text) {
     return AH.WA + "?text=" + encodeURIComponent(text);
