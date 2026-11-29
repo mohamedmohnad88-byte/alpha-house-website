@@ -112,8 +112,10 @@
     return await compressToBase64(file, 600, 0.5);
   }
 
+  let uploadingImages = false;
   function previewImages(input, previewEl, hiddenInput, existingUrls) {
     input.addEventListener('change', async () => {
+      uploadingImages = true;
       const files = Array.from(input.files || []);
       // Read current URLs from hidden input (not stale closure)
       let urls = [];
@@ -132,6 +134,7 @@
         }
       }
       if (hiddenInput) hiddenInput.value = JSON.stringify(urls);
+      uploadingImages = false;
     });
   }
 
@@ -291,8 +294,12 @@
     e.preventDefault();
     const form = e.target;
     const statusEl = document.getElementById('propertyStatus');
+    // Wait for any pending image uploads
+    while (uploadingImages) { await new Promise(r => setTimeout(r, 300)); }
+    const imagesInput = document.querySelector('#propertyForm input[name="images"]');
     let images = [];
-    try { images = JSON.parse(form.images.value || '[]'); } catch (e) { images = []; }
+    try { images = JSON.parse((imagesInput ? imagesInput.value : '') || '[]'); } catch (e) { images = []; }
+    console.log('[admin] saving property with', images.length, 'images');
     const payload = {
       name_ar: form.name_ar.value.trim(),
       name_en: form.name_en.value.trim(),
