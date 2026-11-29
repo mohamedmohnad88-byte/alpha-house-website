@@ -84,7 +84,12 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
           try {
-            resolve(canvas.toDataURL('image/jpeg', quality));
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            if (!dataUrl || dataUrl.length < 100) {
+              reject(new Error('Canvas toDataURL failed'));
+            } else {
+              resolve(dataUrl);
+            }
           } catch (err) { reject(err); }
         };
         img.onerror = reject;
@@ -96,20 +101,9 @@
   }
 
   async function uploadImage(file) {
-    // Try Firebase Storage first (if enabled)
-    if (storage) {
-      try {
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const path = `property-images/uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const ref = storage.ref().child(path);
-        await ref.put(file);
-        return await ref.getDownloadURL();
-      } catch (e) {
-        console.warn('Storage upload failed, falling back to base64:', e.message);
-      }
-    }
-    // Free fallback: compressed base64 (no billing, no Storage)
-    return await compressToBase64(file, 600, 0.5);
+    // Always use base64 compression (no Storage/CORS dependency)
+    // Firebase Storage may not be set up or CORS may not be configured
+    return await compressToBase64(file, 500, 0.4);
   }
 
   let uploadingImages = false;
@@ -133,7 +127,10 @@
           toast(document.getElementById('propertyStatus'), 'فشل رفع صورة: ' + e.message, false);
         }
       }
-      if (hiddenInput) hiddenInput.value = JSON.stringify(urls);
+      if (hiddenInput) {
+        hiddenInput.value = JSON.stringify(urls);
+        console.log('[admin] images hidden input set to', urls.length, 'urls');
+      }
       uploadingImages = false;
     });
   }
