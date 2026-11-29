@@ -70,8 +70,8 @@
   // Free-tier friendly: uses Firebase Storage if available, otherwise compresses
   // the image to a base64 data URL stored directly in Firestore (no billing).
   async function compressToBase64(file, maxWidth, quality) {
-    maxWidth = maxWidth || 1000;
-    quality = quality || 0.7;
+    maxWidth = maxWidth || 600;
+    quality = quality || 0.5;
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -109,13 +109,16 @@
       }
     }
     // Free fallback: compressed base64 (no billing, no Storage)
-    return await compressToBase64(file, 1000, 0.7);
+    return await compressToBase64(file, 600, 0.5);
   }
 
   function previewImages(input, previewEl, hiddenInput, existingUrls) {
     input.addEventListener('change', async () => {
       const files = Array.from(input.files || []);
-      const urls = existingUrls ? [...existingUrls] : [];
+      // Read current URLs from hidden input (not stale closure)
+      let urls = [];
+      try { urls = JSON.parse(hiddenInput.value || '[]'); } catch (e) { urls = []; }
+      if (urls.length === 0 && existingUrls) urls = [...existingUrls];
       for (const f of files) {
         try {
           const url = await uploadImage(f);
@@ -282,8 +285,7 @@
   });
   document.getElementById('cancelPropertyBtn').addEventListener('click', resetPropertyForm);
 
-  // initial previewImages binding (for new)
-  previewImages(document.getElementById('propertyImages'), document.getElementById('propertyImagesPreview'), document.querySelector('#propertyForm input[name="images"]'), []);
+  // (no initial binding; "new property" and "edit" bind their own listeners)
 
   document.getElementById('propertyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
